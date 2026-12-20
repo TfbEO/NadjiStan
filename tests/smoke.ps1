@@ -10,9 +10,27 @@ function Invoke-MarketRequest($method,$path,$key='',$payload=$null,$expected=200
     if ($res.StatusCode -ne $expected) { throw "$method $path expected $expected got $($res.StatusCode) $($res.Content)" }
     if ($expected -lt 400 -and $res.Headers['Content-Type'] -match 'json') { $res.Content | ConvertFrom-Json }
 }
+function Get-MailToken($email,$purpose) {
+    $url='http://127.0.0.1:18026/api/v1'
+    for ($i=0;$i -lt 30;$i++){
+        $messages=(Invoke-RestMethod -NoProxy "$url/messages").messages
+        foreach ($m in $messages) {
+            if ($m.To[0].Address -eq $email) {
+                $message=Invoke-RestMethod -NoProxy "$url/message/$($m.ID)"
+                if ($message.Text -match "/$purpose#token=([0-9a-f-]+)") {return $Matches[1]}
+            }
+        }
+        Start-Sleep -Milliseconds 200
+    }
+    throw "Mail missing $purpose"
+}
 function New-TestSession($name) {
     $data=@{name=$name;email="$name@example.test";password=[guid]::NewGuid().ToString()}
     $null=Invoke-MarketRequest POST register '' $data
+    Invoke-MarketRequest POST login '' $data 403
+    $code=Get-MailToken $data.email verify
+    Invoke-MarketRequest POST verify '' @{token=$code} 204
+    Invoke-MarketRequest POST verify '' @{token=$code} 400
     (Invoke-MarketRequest POST login '' $data).token
 }
 $locations=@(Invoke-MarketRequest GET locations)
@@ -30,6 +48,7 @@ if ((Invoke-MarketRequest GET 'listings?offer=rent&max_price=600&parking=true').
 if (Invoke-MarketRequest GET 'listings?max_price=500') {throw 'price'}
 Invoke-MarketRequest POST "$item/photos" $owner ([byte[]](1,2,3)) 400
 $png=[Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+Invoke-MarketRequest POST "$item/photos" $owner ([byte[]]::new(65536)) 400
 $photo=(Invoke-MarketRequest POST "$item/photos" $owner $png).id
 Invoke-MarketRequest GET "photos/$photo"
 Invoke-MarketRequest DELETE "photos/$photo" $other $null 404
@@ -77,6 +96,7 @@ if ($agency.status -ne 'pending') {throw 'pending'}
 Invoke-MarketRequest PUT "admin/agencies/$($agency.account_id)" $owner @{verified=$true} 403
 if (Invoke-MarketRequest GET 'listings?verified_agency=true') {throw 'unapproved'}
 Invoke-MarketRequest POST google '' @{credential='invalid'} 503
+. "$PSScriptRoot/community.ps1"
 Invoke-MarketRequest POST logout $owner $null 204
 Invoke-MarketRequest GET mine $owner $null 401
 'PASS'

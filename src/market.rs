@@ -19,9 +19,9 @@ async fn locations(State(s): State<App>) -> Api<Json<Vec<Value>>> {
             .await?,
     ))
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-struct Filter {
+pub(super) struct Filter {
     region: Option<String>,
     city: Option<String>,
     location_id: Option<i32>,
@@ -35,7 +35,7 @@ struct Filter {
     furnished: Option<bool>,
     parking: Option<bool>,
     q: Option<String>,
-    before: Option<i32>,
+    pub(super) before: Option<i32>,
     check_in: Option<chrono::NaiveDate>,
     check_out: Option<chrono::NaiveDate>,
     south: Option<f64>,
@@ -44,7 +44,7 @@ struct Filter {
     east: Option<f64>,
     verified_agency: Option<bool>,
 }
-async fn search(State(s): State<App>, Query(f): Query<Filter>) -> Api<Json<Vec<Value>>> {
+pub(super) async fn search(State(s): State<App>, Query(f): Query<Filter>) -> Api<Json<Vec<Value>>> {
     let (a, b) = rentals::dates(f.check_in, f.check_out)?;
     match (f.south, f.west, f.north, f.east) {
         (None, None, None, None) => (),
@@ -67,10 +67,18 @@ async fn search(State(s): State<App>, Query(f): Query<Filter>) -> Api<Json<Vec<V
  AND ($21::boolean IS NULL OR verified_agency=$21) ORDER BY id DESC LIMIT 30")
  .bind(f.region).bind(f.city).bind(f.location_id).bind(f.offer).bind(f.category).bind(f.min_price).bind(f.max_price).bind(f.min_area).bind(f.max_area).bind(f.rooms).bind(f.furnished).bind(f.parking).bind(f.q).bind(f.before).bind(a).bind(b).bind(f.south).bind(f.north).bind(f.west).bind(f.east).bind(f.verified_agency).fetch_all(&s.db).await?))
 }
-async fn mine(State(s): State<App>, h: HeaderMap) -> Api<Json<Vec<Value>>> {
+#[derive(Deserialize)]
+struct Page {
+    before: Option<i32>,
+}
+async fn mine(
+    State(s): State<App>,
+    h: HeaderMap,
+    Query(page): Query<Page>,
+) -> Api<Json<Vec<Value>>> {
     Ok(Json(
-        sqlx::query_scalar("SELECT to_jsonb(c) FROM catalog c WHERE owner_id=$1 ORDER BY id DESC")
-            .bind(user(&s, &h).await?)
+        sqlx::query_scalar("SELECT to_jsonb(c) FROM catalog c WHERE owner_id=$1 AND ($2::int IS NULL OR id<$2) ORDER BY id DESC LIMIT 30")
+            .bind(user(&s, &h).await?).bind(page.before)
             .fetch_all(&s.db)
             .await?,
     ))

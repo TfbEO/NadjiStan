@@ -1,4 +1,8 @@
+mod community;
 mod google;
+mod guard;
+mod identity;
+mod live;
 mod market;
 mod rentals;
 mod social;
@@ -18,6 +22,9 @@ use tokio::sync::Semaphore;
 #[derive(Clone)]
 struct App {
     db: PgPool,
+    smtp: Arc<lettre::AsyncSmtpTransport<lettre::Tokio1Executor>>,
+    events: tokio::sync::broadcast::Sender<i32>,
+    sockets: Arc<Semaphore>,
     cpu: Arc<Semaphore>,
 }
 struct Error(StatusCode);
@@ -81,7 +88,7 @@ fn token(h: &HeaderMap) -> Api<&str> {
 }
 async fn user(s: &App, h: &HeaderMap) -> Api<i32> {
     sqlx::query_scalar(
-        "SELECT account FROM sessions WHERE token=sha256(convert_to($1,'UTF8')) AND expires>now()",
+        "SELECT account FROM sessions JOIN accounts ON accounts.id=account WHERE verified AND NOT suspended AND token=sha256(convert_to($1,'UTF8')) AND expires>now()",
     )
     .bind(token(h)?)
     .fetch_optional(&s.db)
@@ -97,7 +104,7 @@ struct Credentials {
 impl Credentials {
     fn address(&self) -> Api<String> {
         let email = self.email.trim().to_ascii_lowercase();
-        if !valid(&email, 254)
+        if !identity::email_ok(&email)
             || email.contains(char::is_whitespace)
             || !email
                 .split_once('@')
@@ -112,32 +119,28 @@ impl Credentials {
 async fn register(State(s): State<App>, Json(c): Json<Credentials>) -> Api {
     let email = c.address()?;
     let name = c.name.filter(|v| valid(v, 60)).ok_or(BAD)?;
-    let hash = compute(&s, move || {
-        let salt = SaltString::generate(&mut argon2::password_hash::rand_core::OsRng);
-        Argon2::default()
-            .hash_password(c.password.as_bytes(), &salt)
-            .map(|v| v.to_string())
-            .map_err(|_| BAD)
-    })
-    .await?;
+    let hash = identity::hash_password(&s, c.password).await?;
     let id: i32 = sqlx::query_scalar(
         "INSERT INTO accounts(email,name,password_hash) VALUES($1,$2,$3) RETURNING id",
     )
-    .bind(email)
+    .bind(&email)
     .bind(name.trim())
     .bind(hash)
     .fetch_one(&s.db)
     .await?;
+    identity::issue(&s, email, "verify").await?;
     Ok(Json(json!({"id":id})))
 }
 async fn login(State(s): State<App>, Json(c): Json<Credentials>) -> Api {
-    let (id, hash): (i32, String) = sqlx::query_as(
-        "SELECT id,password_hash FROM accounts WHERE email=$1 AND password_hash IS NOT NULL",
+    let (id, hash,verified): (i32, String,bool) = sqlx::query_as(
+        "SELECT id,password_hash,verified FROM accounts WHERE email=$1 AND password_hash IS NOT NULL",
     )
     .bind(c.address()?)
     .fetch_optional(&s.db)
     .await?
     .ok_or(AUTH)?;
+    guard::quota(&s, format!("login:{id}"), 10).await?;
+    let saved = hash.clone();
     compute(&s, move || {
         Argon2::default()
             .verify_password(
@@ -147,15 +150,21 @@ async fn login(State(s): State<App>, Json(c): Json<Credentials>) -> Api {
             .map_err(|_| AUTH)
     })
     .await?;
-    session(&s, id).await
+    if !verified {
+        return Err(Error(StatusCode::FORBIDDEN));
+    }
+    session(&s, id, Some(saved)).await
 }
-async fn session(s: &App, id: i32) -> Api {
+async fn session(s: &App, id: i32, hash: Option<String>) -> Api {
     let key = uuid::Uuid::new_v4().to_string();
+    let mut tx = s.db.begin().await?;
+    sqlx::query("SELECT id FROM accounts WHERE id=$1 AND verified AND NOT suspended AND password_hash IS NOT DISTINCT FROM $2 FOR UPDATE").bind(id).bind(hash).fetch_optional(&mut *tx).await?.ok_or(AUTH)?;
     sqlx::query("INSERT INTO sessions(account,token) VALUES($1,sha256(convert_to($2,'UTF8')))")
         .bind(id)
         .bind(&key)
-        .execute(&s.db)
+        .execute(&mut *tx)
         .await?;
+    tx.commit().await?;
     Ok(Json(json!({"id":id,"token":key})))
 }
 async fn logout(State(s): State<App>, h: HeaderMap) -> Api<StatusCode> {
@@ -184,10 +193,40 @@ async fn main() {
     let db = PgPool::connect(&std::env::var("DATABASE_URL").unwrap())
         .await
         .unwrap();
-    sqlx::migrate!().run(&db).await.unwrap();
+    if !identity::production() || std::env::args().nth(1).as_deref() == Some("migrate") {
+        sqlx::migrate!().run(&db).await.unwrap();
+        if std::env::args().nth(1).as_deref() == Some("migrate") {
+            return;
+        }
+    } else {
+        let safe:bool=sqlx::query_scalar("SELECT NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT has_table_privilege(current_user,'accounts','UPDATE') FROM pg_roles WHERE rolname=current_user").fetch_one(&db).await.unwrap();
+        assert!(
+            safe && std::env::var("FRONTEND_ORIGIN")
+                .unwrap()
+                .starts_with("https://"),
+            "Production requires restricted database role and HTTPS"
+        );
+    }
+    let _from: lettre::message::Mailbox = std::env::var("MAIL_FROM").unwrap().parse().unwrap();
+    tokio::spawn(guard::cleanup(db.clone()));
+    let events = live::listen(&db).await;
+    let state = App {
+        db,
+        cpu: Arc::new(Semaphore::new(3)),
+        smtp: Arc::new(identity::transport()),
+        events,
+        sockets: Arc::new(Semaphore::new(500)),
+    };
     use tower_http::cors::{Any, CorsLayer};
     let origin: axum::http::HeaderValue =
         std::env::var("FRONTEND_ORIGIN").unwrap().parse().unwrap();
+    let mut origins = vec![origin];
+    if !identity::production() {
+        origins.extend([
+            "http://127.0.0.1:8089".parse().unwrap(),
+            "http://localhost:8089".parse().unwrap(),
+        ]);
+    }
     let api = Router::new()
         .route("/register", post(register))
         .route("/login", post(login))
@@ -195,20 +234,41 @@ async fn main() {
         .route("/google", post(google::login))
         .merge(rentals::routes())
         .merge(market::routes())
-        .merge(social::routes());
+        .merge(social::routes())
+        .merge(community::routes())
+        .merge(identity::routes())
+        .merge(live::routes())
+        .layer(DefaultBodyLimit::max(32768))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            guard::middleware,
+        ))
+        .layer(tower::limit::ConcurrencyLimitLayer::new(100));
     let app = Router::new()
         .route("/health", get(health))
+        .route(
+            "/openapi.json",
+            get(|| async {
+                (
+                    [("content-type", "application/json")],
+                    include_str!("openapi.json"),
+                )
+            }),
+        )
         .nest("/api/v1", api)
         .layer(
             CorsLayer::new()
-                .allow_origin(origin)
+                .allow_origin(origins)
                 .allow_methods(Any)
                 .allow_headers(Any),
         )
-        .with_state(App {
-            db,
-            cpu: Arc::new(Semaphore::new(3)),
-        });
+        .with_state(state);
     let listener = tokio::net::TcpListener::bind("0.0.0.0:8080").await.unwrap();
-    axum::serve(listener, app).await.unwrap();
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .with_graceful_shutdown(guard::shutdown())
+    .await
+    .unwrap();
 }

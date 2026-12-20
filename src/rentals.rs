@@ -75,7 +75,7 @@ async fn mine(State(s): State<App>, h: HeaderMap) -> Api {
             .await?,
     ))
 }
-async fn admin(s: &App, h: &HeaderMap) -> Api<i32> {
+pub(super) async fn admin(s: &App, h: &HeaderMap) -> Api<i32> {
     let uid = user(s, h).await?;
     sqlx::query_scalar("SELECT id FROM accounts WHERE id=$1 AND is_admin")
         .bind(uid)

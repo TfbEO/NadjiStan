@@ -1,0 +1,2601 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "NađiStan",
+    "version": "1.0.0",
+    "description": "JSON API • Iznosi u KM, datumi YYYY-MM-DD. Bearer sesija vrijedi 7 dana."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8088/api/v1"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Filters": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "location_id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "offer": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "rent",
+              "daily"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "studio",
+              "apartment",
+              "duplex",
+              "penthouse"
+            ]
+          },
+          "min_price": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "max_price": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "min_area": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "max_area": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "furnished": {
+            "type": "boolean"
+          },
+          "parking": {
+            "type": "boolean"
+          },
+          "q": {
+            "type": "string"
+          },
+          "check_in": {
+            "type": "string",
+            "format": "date"
+          },
+          "check_out": {
+            "type": "string",
+            "format": "date"
+          },
+          "south": {
+            "type": "number"
+          },
+          "north": {
+            "type": "number"
+          },
+          "west": {
+            "type": "number"
+          },
+          "east": {
+            "type": "number"
+          },
+          "verified_agency": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ListingInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "location_id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "studio",
+              "apartment",
+              "duplex",
+              "penthouse"
+            ]
+          },
+          "offer": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "rent",
+              "daily"
+            ]
+          },
+          "price_bam": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "area_m2": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "floor": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "furnished": {
+            "type": "boolean"
+          },
+          "heating": {
+            "type": "string"
+          },
+          "parking": {
+            "type": "boolean"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lon": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "location_id",
+          "category",
+          "offer",
+          "price_bam",
+          "area_m2",
+          "rooms",
+          "floor",
+          "furnished",
+          "heating",
+          "parking"
+        ]
+      },
+      "Listing": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "location_id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "studio",
+              "apartment",
+              "duplex",
+              "penthouse"
+            ]
+          },
+          "offer": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "rent",
+              "daily"
+            ]
+          },
+          "price_bam": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "area_m2": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rooms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "floor": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "furnished": {
+            "type": "boolean"
+          },
+          "heating": {
+            "type": "string"
+          },
+          "parking": {
+            "type": "boolean"
+          },
+          "lat": {
+            "type": "number",
+            "nullable": true
+          },
+          "lon": {
+            "type": "number",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "owner_id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "owner_name": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "municipality": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "agency_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "verified_agency": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "location_id",
+          "category",
+          "offer",
+          "price_bam",
+          "area_m2",
+          "rooms",
+          "floor",
+          "furnished",
+          "heating",
+          "parking",
+          "id",
+          "active",
+          "owner_id",
+          "owner_name",
+          "city",
+          "municipality",
+          "region",
+          "photos",
+          "verified_agency",
+          "created_at"
+        ]
+      },
+      "Id": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "token"
+        ]
+      },
+      "Location": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "region": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "municipality": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "region",
+          "city",
+          "municipality"
+        ]
+      },
+      "Thread": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "buyer": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "owner_id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "listing_id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "peer_name": {
+            "type": "string"
+          },
+          "last_message_id": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "buyer",
+          "owner_id",
+          "listing_id",
+          "title",
+          "active",
+          "peer_name"
+        ]
+      },
+      "Message": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "author": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "thread_id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "body": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "thread_id",
+          "body",
+          "created_at"
+        ]
+      },
+      "Feedback": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "author": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "listing_id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "body": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "listing_id",
+          "body",
+          "created_at"
+        ]
+      },
+      "Stay": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "check_in": {
+            "type": "string",
+            "format": "date"
+          },
+          "check_out": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "id",
+          "check_in",
+          "check_out"
+        ]
+      },
+      "Agency": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "legal_name": {
+            "type": "string"
+          },
+          "registration": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reviewed_by": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "account_id",
+          "legal_name",
+          "registration",
+          "status"
+        ]
+      },
+      "Search": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/Filters"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "filters"
+        ]
+      },
+      "Notice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "resource_id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "seen": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "resource_id",
+          "created_at",
+          "seen"
+        ]
+      },
+      "Report": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "target": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "reporter": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "decision": {
+            "type": "string",
+            "nullable": true
+          },
+          "reviewer": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "target",
+          "kind",
+          "reason",
+          "reporter",
+          "created_at"
+        ]
+      }
+    }
+  },
+  "paths": {
+    "/register": {
+      "post": {
+        "tags": [
+          "Pristup"
+        ],
+        "summary": "Registracija i slanje potvrde",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Id"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "minLength": 12,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "name",
+                  "email",
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/verify": {
+      "post": {
+        "tags": [
+          "Pristup"
+        ],
+        "summary": "Potvrdi adresu",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Uspješno"
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/verify/resend": {
+      "post": {
+        "tags": [
+          "Pristup"
+        ],
+        "summary": "Ponovo pošalji potvrdu",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": "Uspješno"
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/password/forgot": {
+      "post": {
+        "tags": [
+          "Pristup"
+        ],
+        "summary": "Zatraži link za promjenu lozinke",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": "Uspješno"
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/password/reset": {
+      "post": {
+        "tags": [
+          "Pristup"
+        ],
+        "summary": "Postavi novu lozinku i odjavi sve sesije",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Uspješno"
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "minLength": 12,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "token",
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/login": {
+      "post": {
+        "tags": [
+          "Pristup"
+        ],
+        "summary": "Prijava nakon potvrde",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "minLength": 12,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/google": {
+      "post": {
+        "tags": [
+          "Pristup"
+        ],
+        "summary": "Prijava Google ID tokenom",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "credential": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "credential"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/logout": {
+      "post": {
+        "tags": [
+          "Pristup"
+        ],
+        "summary": "Odjava",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Uspješno"
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/locations": {
+      "get": {
+        "tags": [
+          "Oglasi"
+        ],
+        "summary": "Šifrarnik lokacija",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Location"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/listings": {
+      "get": {
+        "tags": [
+          "Oglasi"
+        ],
+        "summary": "Pretraži aktivne oglase, do 30 rezultata",
+        "security": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "region",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "city",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "location_id",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offer",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_price",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_price",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_area",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_area",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rooms",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "in": "query",
+            "name": "furnished",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "parking",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "check_in",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "check_out",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "south",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "north",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "west",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "east",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "verified_agency",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Listing"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Oglasi"
+        ],
+        "summary": "Objavi oglas",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Id"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListingInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mine": {
+      "get": {
+        "tags": [
+          "Oglasi"
+        ],
+        "summary": "Vlastiti oglasi",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Listing"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/listings/{id}": {
+      "get": {
+        "tags": [
+          "Oglasi"
+        ],
+        "summary": "Detalji oglasa",
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Listing"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Oglasi"
+        ],
+        "summary": "Zamijeni podatke oglasa",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Id"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListingInput"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Oglasi"
+        ],
+        "summary": "Zatvori oglas",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Uspješno"
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/listings/{id}/photos": {
+      "post": {
+        "tags": [
+          "Oglasi"
+        ],
+        "summary": "Dodaj JPEG, PNG ili WebP do 6 MiB",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Id"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/photos/{id}": {
+      "get": {
+        "tags": [
+          "Oglasi"
+        ],
+        "summary": "Preuzmi fotografiju",
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Oglasi"
+        ],
+        "summary": "Ukloni fotografiju",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Uspješno"
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/listings/{id}/calendar": {
+      "get": {
+        "tags": [
+          "Oglasi"
+        ],
+        "summary": "Zauzete noći",
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Stay"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Oglasi"
+        ],
+        "summary": "Blokiraj termin do dana odjave",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Id"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "check_in": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "check_out": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "check_in",
+                  "check_out"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/calendar/{id}": {
+      "delete": {
+        "tags": [
+          "Oglasi"
+        ],
+        "summary": "Oslobodi termin",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Uspješno"
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/listings/{id}/threads": {
+      "post": {
+        "tags": [
+          "Razgovori"
+        ],
+        "summary": "Otvori razgovor",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Id"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/threads": {
+      "get": {
+        "tags": [
+          "Razgovori"
+        ],
+        "summary": "Moji razgovori",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [{"name":"offset","in":"query","schema":{"type":"integer","minimum":0}}],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Thread"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/threads/{id}/messages": {
+      "get": {
+        "tags": [
+          "Razgovori"
+        ],
+        "summary": "Historija razgovora",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Message"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Razgovori"
+        ],
+        "summary": "Pošalji poruku",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "body"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/threads/{id}/ws": {
+      "get": {
+        "tags": [
+          "Razgovori"
+        ],
+        "summary": "WebSocket. Prva poruka {\"token\":\"…\",\"after\":0}, zatim {\"body\":\"…\"}",
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "WebSocket upgrade"
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/listings/{id}/feedback": {
+      "get": {
+        "tags": [
+          "Razgovori"
+        ],
+        "summary": "Komentari i recenzije",
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Feedback"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Razgovori"
+        ],
+        "summary": "Komentar ili recenzija od 1 do 5",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Feedback"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  },
+                  "rating": {
+                    "type": "integer",
+                    "format": "int32"
+                  }
+                },
+                "required": [
+                  "body"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/favorites": {
+      "get": {
+        "tags": [
+          "Lično"
+        ],
+        "summary": "Omiljeni oglasi",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Listing"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/favorites/{id}": {
+      "put": {
+        "tags": [
+          "Lično"
+        ],
+        "summary": "Sačuvaj oglas",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Uspješno"
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Lično"
+        ],
+        "summary": "Ukloni iz omiljenih",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Uspješno"
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/searches": {
+      "post": {
+        "tags": [
+          "Lično"
+        ],
+        "summary": "Sačuvaj filtere",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Search"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "filters": {
+                    "$ref": "#/components/schemas/Filters"
+                  }
+                },
+                "required": [
+                  "name",
+                  "filters"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Lično"
+        ],
+        "summary": "Moje pretrage",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Search"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/searches/{id}": {
+      "delete": {
+        "tags": [
+          "Lično"
+        ],
+        "summary": "Obriši pretragu",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Uspješno"
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/searches/{id}/results": {
+      "get": {
+        "tags": [
+          "Lično"
+        ],
+        "summary": "Ponovi pretragu",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Listing"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/notifications": {
+      "get": {
+        "tags": [
+          "Lično"
+        ],
+        "summary": "Obavijesti",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notice"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/notifications/{id}/read": {
+      "put": {
+        "tags": [
+          "Lično"
+        ],
+        "summary": "Označi kao pročitano",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Uspješno"
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/agency": {
+      "post": {
+        "tags": [
+          "Agencije"
+        ],
+        "summary": "Prijavi agenciju, JIB ima 13 cifara",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agency"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "legal_name": {
+                    "type": "string"
+                  },
+                  "registration": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "legal_name",
+                  "registration"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Agencije"
+        ],
+        "summary": "Status zahtjeva",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agency"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/admin/agencies": {
+      "get": {
+        "tags": [
+          "Agencije"
+        ],
+        "summary": "Zahtjevi na čekanju",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Agency"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/admin/agencies/{id}": {
+      "put": {
+        "tags": [
+          "Agencije"
+        ],
+        "summary": "Odobri ili odbij agenciju",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agency"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "verified": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "verified"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports": {
+      "post": {
+        "tags": [
+          "Moderacija"
+        ],
+        "summary": "Prijavi listing, feedback ili account",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "type": "integer",
+                    "format": "int32"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "target",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/reports": {
+      "get": {
+        "tags": [
+          "Moderacija"
+        ],
+        "summary": "Pregled prijava i odluka",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Report"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        }
+      }
+    },
+    "/admin/reports/{id}": {
+      "put": {
+        "tags": [
+          "Moderacija"
+        ],
+        "summary": "Odluka dismiss, remove, suspend ili restore",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uspješno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Greška zahtjeva ili servisa. 401 sesija, 403 dozvole, 404 zapis, 409 konflikt, 429 ograničenje."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "decision"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

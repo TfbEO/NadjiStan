@@ -1,0 +1,76 @@
+name: nadjistanprod
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nadjistan
+      POSTGRES_DB: nadjistan
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?required}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U nadjistan -d nadjistan"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  migrate:
+    image: nadjistan-production:local
+    pull_policy: never
+    command: ["migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://nadjistan:${DB_PASSWORD}@db/nadjistan
+  grants:
+    image: postgres:17-alpine
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PGPASSWORD: ${DB_PASSWORD}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?required}
+    volumes:
+      - ./deploy/grants.sql:/grants.sql:ro
+    command: ["psql","-h","db","-U","nadjistan","-d","nadjistan","-f","/grants.sql"]
+  api:
+    image: nadjistan-production:local
+    build: .
+    restart: unless-stopped
+    depends_on:
+      grants:
+        condition: service_completed_successfully
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 30s
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgres://nadji_api:${API_DB_PASSWORD}@db/nadjistan
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?required}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      SMTP_HOST: ${SMTP_HOST:?required}
+      SMTP_USER: ${SMTP_USER:?required}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?required}
+      MAIL_FROM: ${MAIL_FROM:?required}
+    healthcheck:
+      test: ["CMD", "/api", "health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?required}
+    ports: ["80:80","443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+volumes:
+  pgdata:
+  certificates:

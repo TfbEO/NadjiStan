@@ -78,6 +78,6 @@ pub(super) async fn login(State(s): State<App>, Json(input): Json<Input>) -> Api
         .filter(|v| valid(v, 60))
         .unwrap_or_else(|| "Korisnik".into());
     // The Google subject is stable. Never merge accounts solely by email.
-    let id:i32=sqlx::query_scalar("INSERT INTO accounts(email,name,google_sub) VALUES($1,$2,$3) ON CONFLICT(google_sub) DO UPDATE SET google_sub=excluded.google_sub RETURNING id").bind(p.email.to_ascii_lowercase()).bind(name).bind(p.sub).fetch_one(&s.db).await?;
-    session(&s, id).await
+    let id:i32=sqlx::query_scalar("INSERT INTO accounts(email,name,google_sub,verified) VALUES($1,$2,$3,true) ON CONFLICT(google_sub) DO UPDATE SET google_sub=excluded.google_sub RETURNING id").bind(p.email.to_ascii_lowercase()).bind(name).bind(p.sub).fetch_one(&s.db).await?;
+    session(&s, id, None).await
 }

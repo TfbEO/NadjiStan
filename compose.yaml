@@ -1,5 +1,19 @@
 name: nadjistan
 services:
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:${MAIL_PORT:-8026}:8025"
+  docs:
+    image: swaggerapi/swagger-ui:v5.29.0
+    profiles: ["docs"]
+    environment:
+      SWAGGER_JSON: /spec/openapi.json
+      VALIDATOR_URL: none
+    volumes:
+      - ./src/openapi.json:/spec/openapi.json:ro
+    ports:
+      - "127.0.0.1:8089:8080"
   db:
     image: postgres:17-alpine
     environment:
@@ -16,9 +30,14 @@ services:
   api:
     build: .
     depends_on:
+      mailpit:
+        condition: service_started
       db:
         condition: service_healthy
     environment:
+      APP_ENV: development
+      MAIL_FROM: noreply@nadjistan.test
+      SMTP_HOST: mailpit
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       DATABASE_URL: postgres://nadjistan:${DB_PASSWORD}@db/nadjistan
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}

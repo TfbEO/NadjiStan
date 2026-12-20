@@ -7,6 +7,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
+      COMPOSE_PROJECT_NAME: nadjistancheck
+      MAIL_PORT: 18026
       API_PORT: 18088
       DB_PASSWORD: disposable_ci_database
     steps:
