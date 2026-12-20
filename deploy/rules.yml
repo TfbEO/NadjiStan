@@ -1,0 +1,22 @@
+groups:
+  - name: nadjistan
+    rules:
+      - alert: Unavailable
+        expr: up{job="nadjistan"} == 0 or nadji_db_up == 0
+        for: 1m
+        labels: {severity: critical}
+      - alert: BackupOverdue
+        expr: time() - nadji_backup_last_success > 93600 or nadji_backup_failed > 0
+        for: 5m
+        labels: {severity: critical}
+      - alert: StorageOrMailFailure
+        expr: increase(nadji_photo_errors_total[10m]) > 0 or increase(nadji_mail_errors_total[10m]) > 0
+        labels: {severity: warning}
+      - alert: ServerErrors
+        expr: sum(rate(nadji_requests_total{code=~"5.."}[5m])) / sum(rate(nadji_requests_total[5m])) > 0.02
+        for: 3m
+        labels: {severity: critical}
+      - alert: SlowApi
+        expr: histogram_quantile(0.95, rate(nadji_request_seconds_bucket[5m])) > 1
+        for: 5m
+        labels: {severity: warning}

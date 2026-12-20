@@ -27,6 +27,43 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  monitor:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/rules.yml:/etc/prometheus/rules.yml:ro
+      - metrics:/prometheus
+    ports:
+      - "127.0.0.1:${MONITOR_PORT:-9090}:9090"
+  backup:
+    build: ./deploy/backup
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: nadjistan
+      PGDATABASE: nadjistan
+      PGPASSWORD: ${DB_PASSWORD}
+      RESTIC_PASSWORD: ${DB_PASSWORD}
+      RESTIC_REPOSITORY: /repository
+      PHOTO_BACKEND: ${PHOTO_BACKEND:-local}
+      PHOTO_BUCKET: ${PHOTO_BUCKET:-}
+      PHOTO_REGION: ${PHOTO_REGION:-}
+      PHOTO_ACCESS_KEY: ${PHOTO_ACCESS_KEY:-}
+      PHOTO_SECRET_KEY: ${PHOTO_SECRET_KEY:-}
+      PHOTO_ENDPOINT: ${PHOTO_ENDPOINT:-}
+    volumes:
+      - photos:/photos:ro
+      - snapshots:/repository
+      - status:/status
+    healthcheck:
+      test: ["CMD-SHELL","test -s /status/last_success && grep -qx 0 /status/failed"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
   api:
     build: .
     depends_on:
@@ -35,6 +72,12 @@ services:
       db:
         condition: service_healthy
     environment:
+      PHOTO_BACKEND: ${PHOTO_BACKEND:-local}
+      PHOTO_BUCKET: ${PHOTO_BUCKET:-}
+      PHOTO_REGION: ${PHOTO_REGION:-}
+      PHOTO_ACCESS_KEY: ${PHOTO_ACCESS_KEY:-}
+      PHOTO_SECRET_KEY: ${PHOTO_SECRET_KEY:-}
+      PHOTO_ENDPOINT: ${PHOTO_ENDPOINT:-}
       APP_ENV: development
       MAIL_FROM: noreply@nadjistan.test
       SMTP_HOST: mailpit
@@ -43,6 +86,9 @@ services:
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
     ports:
       - "127.0.0.1:${API_PORT:-8088}:8080"
+    volumes:
+      - photos:/photos
+      - status:/status:ro
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -52,4 +98,8 @@ services:
       timeout: 3s
       retries: 10
 volumes:
+  photos:
+  status:
+  snapshots:
+  metrics:
   pgdata:

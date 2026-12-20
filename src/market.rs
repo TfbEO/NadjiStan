@@ -184,8 +184,25 @@ fn normalize(bytes: Bytes) -> Api<Vec<u8>> {
         .map_err(|_| BAD)?;
     Ok(jpeg)
 }
-async fn upload(State(s): State<App>, h: HeaderMap, Path(id): Path<i32>, bytes: Bytes) -> Api {
+async fn upload(
+    State(s): State<App>,
+    h: HeaderMap,
+    Path(id): Path<i32>,
+    request: axum::extract::Request,
+) -> Api {
     let uid = user(&s, &h).await?;
+    sqlx::query("SELECT id FROM listings WHERE id=$1 AND owner_id=$2 AND active AND (SELECT count(*) FROM photos WHERE listing_id=$1)<12")
+        .bind(id)
+        .bind(uid)
+        .fetch_one(&s.db)
+        .await?;
+    guard::quota(&s, format!("upload:{uid}"), 24).await?;
+    use axum::extract::FromRequest;
+    let bytes = Bytes::from_request(request, &s)
+        .await
+        .map_err(|e| Error(e.status()))?;
+    let data = compute(&s, move || normalize(bytes)).await?;
+    let (key, hash) = storage::stage(&s.db, &s.store, data).await?;
     let mut tx = s.db.begin().await?;
     sqlx::query("SELECT id FROM listings WHERE id=$1 AND owner_id=$2 AND active FOR UPDATE")
         .bind(id)
@@ -199,27 +216,32 @@ async fn upload(State(s): State<App>, h: HeaderMap, Path(id): Path<i32>, bytes: 
     if n >= 12 {
         return Err(BAD);
     }
-    let data = compute(&s, move || normalize(bytes)).await?;
-    let pid: i32 =
-        sqlx::query_scalar("INSERT INTO photos(listing_id,data) VALUES($1,$2) RETURNING id")
-            .bind(id)
-            .bind(data)
-            .fetch_one(&mut *tx)
-            .await?;
+    let pid: i32 = sqlx::query_scalar(
+        "INSERT INTO photos(listing_id,object_key,checksum) VALUES($1,$2,$3) RETURNING id",
+    )
+    .bind(id)
+    .bind(&key)
+    .bind(hash)
+    .fetch_one(&mut *tx)
+    .await?;
+    storage::commit(&mut tx, &key).await?;
     tx.commit().await?;
     Ok(Json(json!({"id":pid})))
 }
 async fn photo(
     State(s): State<App>,
     Path(id): Path<i32>,
-) -> Api<([(&'static str, &'static str); 1], Vec<u8>)> {
-    let bytes = sqlx::query_scalar(
-        "SELECT data FROM photos p JOIN listings l ON l.id=p.listing_id WHERE p.id=$1 AND active",
+) -> Api<([(&'static str, &'static str); 1], Bytes)> {
+    let key:String = sqlx::query_scalar(
+        "SELECT object_key FROM photos p JOIN listings l ON l.id=p.listing_id WHERE p.id=$1 AND active",
     )
     .bind(id)
     .fetch_one(&s.db)
     .await?;
-    Ok(([("content-type", "image/jpeg")], bytes))
+    Ok((
+        [("content-type", "image/jpeg")],
+        storage::read(&s.store, &key).await?,
+    ))
 }
 async fn remove(State(s): State<App>, h: HeaderMap, Path(id): Path<i32>) -> Api<StatusCode> {
     sqlx::query("DELETE FROM photos p USING listings l WHERE p.listing_id=l.id AND p.id=$1 AND l.owner_id=$2 RETURNING p.id").bind(id).bind(user(&s,&h).await?).fetch_one(&s.db).await?;

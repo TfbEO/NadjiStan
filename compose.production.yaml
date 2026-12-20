@@ -30,10 +30,51 @@ services:
         condition: service_completed_successfully
     environment:
       PGPASSWORD: ${DB_PASSWORD}
+      BACKUP_DB_PASSWORD: ${BACKUP_DB_PASSWORD:?required}
       API_DB_PASSWORD: ${API_DB_PASSWORD:?required}
     volumes:
       - ./deploy/grants.sql:/grants.sql:ro
     command: ["psql","-h","db","-U","nadjistan","-d","nadjistan","-f","/grants.sql"]
+  monitor:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/rules.yml:/etc/prometheus/rules.yml:ro
+      - metrics:/prometheus
+    ports:
+      - "127.0.0.1:${MONITOR_PORT:-9090}:9090"
+  backup:
+    build: ./deploy/backup
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: nadji_backup
+      PGDATABASE: nadjistan
+      PGPASSWORD: ${BACKUP_DB_PASSWORD:?required}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:?required}
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:?required}
+      AWS_ACCESS_KEY_ID: ${BACKUP_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_SECRET_KEY:-}
+      AWS_DEFAULT_REGION: ${BACKUP_REGION:-}
+      PHOTO_BACKEND: ${PHOTO_BACKEND:-local}
+      PHOTO_BUCKET: ${PHOTO_BUCKET:-}
+      PHOTO_REGION: ${PHOTO_REGION:-}
+      PHOTO_ACCESS_KEY: ${BACKUP_PHOTO_ACCESS_KEY:-}
+      PHOTO_SECRET_KEY: ${BACKUP_PHOTO_SECRET_KEY:-}
+      PHOTO_ENDPOINT: ${PHOTO_ENDPOINT:-}
+    volumes:
+      - photos:/photos:ro
+      - snapshots:/repository
+      - status:/status
+    healthcheck:
+      test: ["CMD-SHELL","test -s /status/last_success && grep -qx 0 /status/failed"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
   api:
     image: nadjistan-production:local
     build: .
@@ -41,11 +82,20 @@ services:
     depends_on:
       grants:
         condition: service_completed_successfully
+    volumes:
+      - photos:/photos
+      - status:/status:ro
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     stop_grace_period: 30s
     environment:
+      PHOTO_BACKEND: ${PHOTO_BACKEND:-local}
+      PHOTO_BUCKET: ${PHOTO_BUCKET:-}
+      PHOTO_REGION: ${PHOTO_REGION:-}
+      PHOTO_ACCESS_KEY: ${PHOTO_ACCESS_KEY:-}
+      PHOTO_SECRET_KEY: ${PHOTO_SECRET_KEY:-}
+      PHOTO_ENDPOINT: ${PHOTO_ENDPOINT:-}
       APP_ENV: production
       DATABASE_URL: postgres://nadji_api:${API_DB_PASSWORD}@db/nadjistan
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?required}
@@ -72,5 +122,9 @@ services:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - certificates:/data
 volumes:
+  photos:
+  status:
+  snapshots:
+  metrics:
   pgdata:
   certificates:

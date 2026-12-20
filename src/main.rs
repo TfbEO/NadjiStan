@@ -1,11 +1,20 @@
+mod sqlx {
+    pub use sqlx_core::{
+        error::Error, query::query, query_as::query_as, query_scalar::query_scalar,
+        transaction::Transaction,
+    };
+    pub use sqlx_postgres::{self as postgres, PgPool, Postgres};
+}
 mod community;
 mod google;
 mod guard;
 mod identity;
 mod live;
 mod market;
+mod monitor;
 mod rentals;
 mod social;
+mod storage;
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier, password_hash::SaltString};
 use axum::{
     Json, Router,
@@ -22,11 +31,13 @@ use tokio::sync::Semaphore;
 #[derive(Clone)]
 struct App {
     db: PgPool,
+    store: storage::Store,
     smtp: Arc<lettre::AsyncSmtpTransport<lettre::Tokio1Executor>>,
     events: tokio::sync::broadcast::Sender<i32>,
     sockets: Arc<Semaphore>,
     cpu: Arc<Semaphore>,
 }
+#[derive(Debug)]
 struct Error(StatusCode);
 impl axum::response::IntoResponse for Error {
     fn into_response(self) -> axum::response::Response {
@@ -194,7 +205,12 @@ async fn main() {
         .await
         .unwrap();
     if !identity::production() || std::env::args().nth(1).as_deref() == Some("migrate") {
-        sqlx::migrate!().run(&db).await.unwrap();
+        sqlx_core::migrate::Migrator::new(std::path::Path::new("/migrations"))
+            .await
+            .unwrap()
+            .run(&db)
+            .await
+            .unwrap();
         if std::env::args().nth(1).as_deref() == Some("migrate") {
             return;
         }
@@ -207,16 +223,23 @@ async fn main() {
             "Production requires restricted database role and HTTPS"
         );
     }
+    let store = storage::open();
+    storage::migrate(&db, &store)
+        .await
+        .expect("Photo migration failed");
+    tokio::spawn(storage::collect(db.clone(), store.clone()));
     let _from: lettre::message::Mailbox = std::env::var("MAIL_FROM").unwrap().parse().unwrap();
     tokio::spawn(guard::cleanup(db.clone()));
     let events = live::listen(&db).await;
     let state = App {
+        store,
         db,
         cpu: Arc::new(Semaphore::new(3)),
         smtp: Arc::new(identity::transport()),
         events,
         sockets: Arc::new(Semaphore::new(500)),
     };
+    monitor::start(state.clone()).await;
     use tower_http::cors::{Any, CorsLayer};
     let origin: axum::http::HeaderValue =
         std::env::var("FRONTEND_ORIGIN").unwrap().parse().unwrap();
@@ -243,7 +266,8 @@ async fn main() {
             state.clone(),
             guard::middleware,
         ))
-        .layer(tower::limit::ConcurrencyLimitLayer::new(100));
+        .layer(tower::limit::ConcurrencyLimitLayer::new(100))
+        .layer(axum::middleware::from_fn(monitor::observe));
     let app = Router::new()
         .route("/health", get(health))
         .route(

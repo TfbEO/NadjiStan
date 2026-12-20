@@ -67,6 +67,7 @@ pub(super) async fn issue(s: &App, email: String, purpose: &'static str) -> Api<
                 return;
             }
         }
+        monitor::mail_failure();
         eprintln!("SMTP delivery failed after retries")
     });
     Ok(())

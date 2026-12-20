@@ -1,0 +1,20 @@
+services:
+  s3test:
+    image: nadjistancheck-backup
+    pull_policy: never
+    entrypoint: ["/bin/sh","-ec"]
+    command:
+      - mkdir -p /tmp/store/photos && exec rclone serve s3 /tmp/store --addr :9000 --auth-key fixture,local-only-secret
+  api:
+    depends_on:
+      s3test:
+        condition: service_started
+    environment: &test_store
+      PHOTO_BACKEND: s3
+      PHOTO_BUCKET: photos
+      PHOTO_ENDPOINT: http://s3test:9000
+      PHOTO_REGION: us-east-1
+      PHOTO_ACCESS_KEY: fixture
+      PHOTO_SECRET_KEY: local-only-secret
+  backup:
+    environment: *test_store

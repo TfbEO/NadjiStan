@@ -51,8 +51,11 @@ $png=[Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAA
 Invoke-MarketRequest POST "$item/photos" $owner ([byte[]]::new(65536)) 400
 $photo=(Invoke-MarketRequest POST "$item/photos" $owner $png).id
 Invoke-MarketRequest GET "photos/$photo"
+Invoke-MarketRequest POST "$item/photos" $other $png 404
+Invoke-MarketRequest POST "$item/photos" '' $png 401
 Invoke-MarketRequest DELETE "photos/$photo" $other $null 404
 Invoke-MarketRequest DELETE "photos/$photo" $owner $null 204
+Invoke-MarketRequest GET "photos/$photo" '' $null 404
 $tid=(Invoke-MarketRequest POST "$item/threads" $buyer).id
 $chat="threads/$tid/messages"
 $msg=@{body='Može li obilazak?'}

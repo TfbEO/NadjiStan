@@ -93,15 +93,23 @@ Obični račun podnosi POST /agency sa `{"legal_name":"Primjer d.o.o.","registra
 
 U Google Cloud kreiraj OAuth Web client za tačan origin frontenda. Postavi GOOGLE_CLIENT_ID u lokalni .env i pokreni `docker compose up -d`. Frontend koristi Google Identity Services i šalje POST /google sa `{"credential":"<Google ID token>"}`. Odgovor je isti kao za /login. API provjerava potpis prema Google javnim ključevima, izdavaoca, primaoca, rok i potvrđeni e-mail. Ne šalji Google client secret. Ako je e-mail već registrovan lokalnom lozinkom, API vraća 409 bez automatskog povezivanja. Bez konfiguracije ili pri nedostupnosti ključeva vraća 503.
 
+## Fotografije, monitoring i sigurnosne kopije
+
+Razvojni Compose sprema slike na privatni volumen photos, izlaže [Prometheus](http://127.0.0.1:9090/alerts) samo lokalno i pokreće servis backup. Prva kopija nastaje pri pokretanju, zatim jednom dnevno. Pregledaj kopije sa `docker compose exec backup restic snapshots`. Lokalno Restic koristi razvojnu DB_PASSWORD. Sačuvaj lozinku. Brisanje volumena briše i lokalne kopije.
+
+Produkcijski profil zahtijeva odvojene tajne. Pogledaj [operativni vodič](deploy/README.md) i [sigurnosni pregled](SECURITY.md). Za pokretanje na vlastitom serveru unaprijed postavi zasebno udaljeno odredište i obavještavanje dežurne ekipe.
+
 ## Provjera
 
 tests/smoke.ps1 koristi PowerShell 7 i čistu testnu bazu. GitHub Actions pokreće ga automatski. Lokalno koristi zaseban privremeni Compose projekat u novom PowerShell prozoru. Zadnja komanda briše samo njegov testni volumen.
 
 ```powershell
+$env:MONITOR_PORT='19090'
 $env:MAIL_PORT='18026'
 $env:API_PORT='18088'
 $env:GOOGLE_CLIENT_ID=''
 docker compose -p nadjistancheck up --build -d --wait
 ./tests/smoke.ps1
+./tests/operations.ps1
 docker compose -p nadjistancheck down -v
 ```

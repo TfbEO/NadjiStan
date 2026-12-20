@@ -3,11 +3,19 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo install cargo-audit --version 0.23.0 --locked
+      - run: cargo audit
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
       COMPOSE_PROJECT_NAME: nadjistancheck
+      MONITOR_PORT: 19090
       MAIL_PORT: 18026
       API_PORT: 18088
       DB_PASSWORD: disposable_ci_database
@@ -16,5 +24,7 @@ jobs:
       - run: docker compose up --build -d --wait
       - shell: pwsh
         run: ./tests/smoke.ps1
+      - shell: pwsh
+        run: ./tests/operations.ps1
       - if: failure()
         run: docker compose logs --tail 100
