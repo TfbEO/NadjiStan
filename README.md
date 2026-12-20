@@ -54,9 +54,23 @@ Baza URL-a je http://127.0.0.1:8088/api/v1. Koristi JSON osim za slike. Za priva
 }
 ```
 
-Cijena je u cijelim KM mjesečno za rent ili ukupno za sale. Kategorije su studio, apartment, duplex i penthouse. Površina i broj soba su pozitivni cijeli brojevi. Naslov ima do 120 znakova, opis do 5000, grijanje do 80.
+Cijena je u cijelim KM po noćenju za daily, mjesečno za rent ili ukupno za sale. Kategorije su studio, apartment, duplex i penthouse. Površina i broj soba su pozitivni cijeli brojevi. Naslov ima do 120 znakova, opis do 5000, grijanje do 80.
 
 Primjer pretrage je `GET /listings?offer=rent&city=Sarajevo&max_price=900&min_area=40&rooms=2&parking=true`. Ostali filteri su region, location_id, category, min_price, max_area, furnished i q (dio naslova ili opisa). Koristi URLSearchParams za ispravno kodiranje.
+
+## Dnevni najam i mapa
+
+Za stan na dan koristi `offer=daily`. Vlasnik nakon dogovora u chatu blokira termin putem POST /listings/{id}/calendar sa JSON tijelom `{"check_in":"2030-07-01","check_out":"2030-07-05"}`. API vraća id bloka. Noći od 1. do 4. jula su zauzete, 5. juli je slobodan za dolazak. Početak mora biti danas ili kasnije po lokalnom vremenu Sarajeva. Preklapanje vraća 409. DELETE /calendar/{id} uklanja vlasnikov blok. GET /listings/{id}/calendar javno vraća id, check_in i check_out za tekuće i buduće blokove. Kalendar se vodi ručno bez naplate i automatskog prihvatanja rezervacija.
+
+GET /listings?check_in=2030-07-01&check_out=2030-07-05 vraća slobodne dnevne oglase. Za mapu pošalji sva četiri ruba prikaza, npr. `GET /listings?south=43.8&west=18.2&north=43.9&east=18.5`. Kombinuj s postojećim filterima i paginacijom. Pri kreiranju i zamjeni oglasa opcionalno pošalji oba broja lat i lon u decimalnim stepenima. Izostavljanje koordinata pri PUT briše tačku. Koordinate su javne, pa vlasniku ponudi približnu poziciju. Provjera obuhvata okvir BiH, bez provjere državne granice. Prikaz karte i markera implementira frontend.
+
+## Agencije
+
+Obični račun podnosi POST /agency sa `{"legal_name":"Primjer d.o.o.","registration":"1234567890123"}` (13 cifara JIB-a). GET /agency vraća vlastiti zahtjev. Administrator nakon ručne provjere firme i ovlaštenja za zastupanje bira zahtjev iz GET /admin/agencies i šalje PUT /admin/agencies/{account_id} sa `{"verified":true}` za odobrenje ili false za odbijanje ili opoziv. Odbijeni korisnik može ponoviti prijavu. Administratorsku ulogu is_admin dodjeljuje isključivo operater baze nakon provjere identiteta. Nema podrazumijevanog administratora. Nalog ne može odobriti samog sebe. GET /listings?verified_agency=true vraća oglase odobrenih agencija. Javni prikaz sadrži agency_name i verified_agency. Jedna agencija koristi jedan račun.
+
+## Google prijava
+
+U Google Cloud kreiraj OAuth Web client za tačan origin frontenda. Postavi GOOGLE_CLIENT_ID u lokalni .env i pokreni `docker compose up -d`. Frontend koristi Google Identity Services i šalje POST /google sa `{"credential":"<Google ID token>"}`. Odgovor je isti kao za /login. API provjerava potpis prema Google javnim ključevima, izdavaoca, primaoca, rok i potvrđeni e-mail. Ne šalji Google client secret. Ako je e-mail već registrovan lokalnom lozinkom, API vraća 409 bez automatskog povezivanja. Bez konfiguracije ili pri nedostupnosti ključeva vraća 503.
 
 ## Provjera
 
@@ -64,6 +78,7 @@ tests/smoke.ps1 koristi PowerShell 7 i čistu testnu bazu. GitHub Actions pokre�
 
 ```powershell
 $env:API_PORT='18088'
+$env:GOOGLE_CLIENT_ID=''
 docker compose -p nadjistancheck up --build -d --wait
 ./tests/smoke.ps1
 docker compose -p nadjistancheck down -v
@@ -75,4 +90,4 @@ docker compose -p nadjistancheck down -v
 - Odvojiti DB uloge migracija i aplikacije. Lokalni Compose koristi inicijalnog PostgreSQL korisnika. Uvesti upravljanje tajnama, backup i provjeru vraćanja.
 - Dodati prijave zloupotreba, blokiranje korisnika, moderaciju, pravila čuvanja podataka i brisanje naloga. Obostrani chat potvrđuje kontakt, ne transakciju.
 - Slike su u PostgreSQL-u. Prije većeg prometa planirati objektno skladište, kvote, paginaciju inboxa, nadzor i testove opterećenja.
-- Dogovoriti pravila za kratkoročni najam, eventualne rezervacije i plaćanja prije proširenja API-ja.
+- Provjeriti stvarni Google OAuth tok, proces provjere agencija i politiku otkazivanja prije uvođenja naplate i promocija.

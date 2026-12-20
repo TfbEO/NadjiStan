@@ -1,4 +1,6 @@
+mod google;
 mod market;
+mod rentals;
 mod social;
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier, password_hash::SaltString};
 use axum::{
@@ -29,7 +31,11 @@ impl From<sqlx::Error> for Error {
         use StatusCode as S;
         match e {
             sqlx::Error::RowNotFound => Error(S::NOT_FOUND),
-            sqlx::Error::Database(ref d) if d.is_unique_violation() => Error(S::CONFLICT),
+            sqlx::Error::Database(ref d)
+                if d.is_unique_violation() || d.code().as_deref() == Some("23P01") =>
+            {
+                Error(S::CONFLICT)
+            }
             sqlx::Error::Database(ref d)
                 if d.is_foreign_key_violation() || d.is_check_violation() =>
             {
@@ -125,12 +131,13 @@ async fn register(State(s): State<App>, Json(c): Json<Credentials>) -> Api {
     Ok(Json(json!({"id":id})))
 }
 async fn login(State(s): State<App>, Json(c): Json<Credentials>) -> Api {
-    let (id, hash): (i32, String) =
-        sqlx::query_as("SELECT id,password_hash FROM accounts WHERE email=$1")
-            .bind(c.address()?)
-            .fetch_optional(&s.db)
-            .await?
-            .ok_or(AUTH)?;
+    let (id, hash): (i32, String) = sqlx::query_as(
+        "SELECT id,password_hash FROM accounts WHERE email=$1 AND password_hash IS NOT NULL",
+    )
+    .bind(c.address()?)
+    .fetch_optional(&s.db)
+    .await?
+    .ok_or(AUTH)?;
     compute(&s, move || {
         Argon2::default()
             .verify_password(
@@ -140,6 +147,9 @@ async fn login(State(s): State<App>, Json(c): Json<Credentials>) -> Api {
             .map_err(|_| AUTH)
     })
     .await?;
+    session(&s, id).await
+}
+async fn session(s: &App, id: i32) -> Api {
     let key = uuid::Uuid::new_v4().to_string();
     sqlx::query("INSERT INTO sessions(account,token) VALUES($1,sha256(convert_to($2,'UTF8')))")
         .bind(id)
@@ -182,6 +192,8 @@ async fn main() {
         .route("/register", post(register))
         .route("/login", post(login))
         .route("/logout", post(logout))
+        .route("/google", post(google::login))
+        .merge(rentals::routes())
         .merge(market::routes())
         .merge(social::routes());
     let app = Router::new()

@@ -54,6 +54,29 @@ $null=Invoke-MarketRequest PUT $item $owner $data
 if ((Invoke-MarketRequest GET $item).offer -ne 'sale') {throw 'edit'}
 Invoke-MarketRequest DELETE $item $owner $null 204
 Invoke-MarketRequest GET $item '' $null 404
+
+$data.offer='daily'
+$data.lat=44.81
+$data.lon=15.87
+$daily=(Invoke-MarketRequest POST listings $owner $data).id
+$map='listings?south=44&north=45&west=15&east=16'
+if ((Invoke-MarketRequest GET $map).id -ne $daily) {throw 'map'}
+Invoke-MarketRequest GET 'listings?west=16' '' $null 400
+$calendar="listings/$daily/calendar"
+$stay=@{check_in='2090-02-10';check_out='2090-02-13'}
+Invoke-MarketRequest POST $calendar $buyer $stay 404
+$block=(Invoke-MarketRequest POST $calendar $owner $stay).id
+Invoke-MarketRequest POST $calendar $owner $stay 409
+if ((Invoke-MarketRequest GET $calendar).id -ne $block) {throw 'calendar'}
+if (Invoke-MarketRequest GET 'listings?check_in=2090-02-11&check_out=2090-02-14') {throw 'overlap'}
+if ((Invoke-MarketRequest GET 'listings?check_in=2090-02-13&check_out=2090-02-14').id -ne $daily) {throw 'checkout'}
+Invoke-MarketRequest DELETE "calendar/$block" $buyer $null 404
+Invoke-MarketRequest DELETE "calendar/$block" $owner $null 204
+$agency=Invoke-MarketRequest POST agency $owner @{legal_name='Test Agency';registration='1234567890123'}
+if ($agency.status -ne 'pending') {throw 'pending'}
+Invoke-MarketRequest PUT "admin/agencies/$($agency.account_id)" $owner @{verified=$true} 403
+if (Invoke-MarketRequest GET 'listings?verified_agency=true') {throw 'unapproved'}
+Invoke-MarketRequest POST google '' @{credential='invalid'} 503
 Invoke-MarketRequest POST logout $owner $null 204
 Invoke-MarketRequest GET mine $owner $null 401
 'PASS'

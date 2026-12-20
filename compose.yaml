@@ -19,6 +19,7 @@ services:
       db:
         condition: service_healthy
     environment:
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       DATABASE_URL: postgres://nadjistan:${DB_PASSWORD}@db/nadjistan
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
     ports:
